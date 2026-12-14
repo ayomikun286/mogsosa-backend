@@ -67,7 +67,7 @@ const resendVerification = async (email) => {
   await user.save();
 
   const verificationUrl =
-    `${frontendUrl.replace(/\/$/, "")}/verify-email?token=${verificationToken}`;
+    `${frontendUrl.replace(/\/$/, "")}/verify-email-link?token=${verificationToken}`;
 
   const html = verificationTemplate({
     firstName: user.firstName,
