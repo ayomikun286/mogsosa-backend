@@ -163,7 +163,7 @@ const registerUser = async (data) => {
     },
   });
 
-  // Build verification link
+  // Build verification 
   const verificationUrl = `${frontendUrl.replace(/\/$/, "")}/verify-email-link?token=${verificationToken}`;
 
   // Generate email HTML
