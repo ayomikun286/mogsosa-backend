@@ -100,7 +100,7 @@ const changeEmail = async ({ currentEmail, newEmail, password }) => {
 
   // Build new verification link.
   const verificationUrl =
-    `${frontendUrl.replace(/\/$/, "")}/verify-email?token=${verificationToken}`;
+    `${frontendUrl.replace(/\/$/, "")}/verify-email-link?token=${verificationToken}`;
 
   const html = verificationTemplate({
     firstName: user.firstName,
