@@ -5,11 +5,11 @@ import applicantAuth from "../../middleware/applicantAuth.js";
 import {
   applicationStatusController,
 } from "../../controllers/Auth/applicationStatusController.js";
-
+import { forgotPasswordController } from "../../controllers/Auth/forgotPasswordController.js";
 import {
   getCurrentSessionController,
 } from "../../controllers/Auth/sessionController.js";
-
+import { resetPasswordController } from "../../controllers/Auth/resetPasswordController.js";
 import {
   registerController,
   verifyEmailController,
@@ -31,9 +31,12 @@ router.post("/resend-verification", signupLimiter, resendVerificationController)
 
 // Change Email Address
 router.post("/change-email", signupLimiter, changeEmailController);
-
-
 router.post("/login", loginLimiter, loginController);
+// Forgot Password
+router.post("/forgot-password", forgotPasswordController);
+router.post("/reset-password", resetPasswordController);
+
+
 
 router.get(
   "/application-status",

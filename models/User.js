@@ -167,6 +167,25 @@ const userSchema = new Schema(
       default: null,
     },
 
+    // Password reset
+    passwordReset: {
+      tokenHash: {
+        type: String,
+        default: null,
+        select: false,
+      },
+
+      expiresAt: {
+        type: Date,
+        default: null,
+      },
+
+      requestedAt: {
+        type: Date,
+        default: null,
+      },
+    },
+
     // User roles
     roles: {
       type: [
