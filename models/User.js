@@ -124,6 +124,13 @@ const userSchema = new Schema(
       trim: true,
     },
 
+    // Alumni identification
+    // Alumni identification
+    alumniId: {
+      type: String,
+      trim: true,
+    },
+
     phone: {
       type: String,
       required: true,
@@ -139,6 +146,20 @@ const userSchema = new Schema(
     stateOrRegion: {
       type: String,
       trim: true,
+      default: "",
+    },
+
+    profession: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: "",
+    },
+
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 400,
       default: "",
     },
 
@@ -167,6 +188,28 @@ const userSchema = new Schema(
       default: null,
     },
 
+    directoryVisibility: {
+      listedInDirectory: {
+        type: Boolean,
+        default: true,
+      },
+      townAndCountry: {
+        type: String,
+        enum: ["all", "set", "me"],
+        default: "all",
+      },
+      profession: {
+        type: String,
+        enum: ["all", "set", "me"],
+        default: "all",
+      },
+      shortBio: {
+        type: String,
+        enum: ["all", "set", "me"],
+        default: "set",
+      },
+    },
+
     // Password reset
     passwordReset: {
       tokenHash: {
@@ -185,6 +228,8 @@ const userSchema = new Schema(
         default: null,
       },
     },
+
+
 
     // User roles
     roles: {
@@ -312,6 +357,16 @@ const userSchema = new Schema(
   },
   {
     timestamps: true,
+  }
+);
+
+userSchema.index(
+  { alumniId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      alumniId: { $type: "string" },
+    },
   }
 );
 

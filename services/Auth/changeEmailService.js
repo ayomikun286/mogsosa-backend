@@ -2,12 +2,12 @@
 import crypto from "crypto";
 import bcrypt from "bcrypt";
 import validator from "validator";
-
+import { createAuditLog } from "../auditLog.service.js";
 import User from "../../models/User.js";
 import sendEmail from "../Email/emailService.js";
 import verificationTemplate from "../Email/templates/verificationTemplate.js";
 
-const changeEmail = async ({ currentEmail, newEmail, password }) => {
+const changeEmail = async ({ currentEmail, newEmail, password,req }) => {
   if (!currentEmail || !newEmail || !password) {
     throw new Error("Please provide all required fields.");
   }
@@ -130,6 +130,21 @@ const changeEmail = async ({ currentEmail, newEmail, password }) => {
       "Unable to send verification email to your new address. Your previous email remains unchanged."
     );
   }
+
+
+    await createAuditLog({
+    actor: user._id,
+    action: "account.email_changed",
+    resource: "User",
+    resourceId: user._id,
+    targetUser: user._id,
+    details: {
+      previousEmail,
+      newEmail: normalizedNewEmail,
+    },
+    req,
+  });
+
 
   return {
     message: "Email address updated successfully. Please check your new email for verification.",

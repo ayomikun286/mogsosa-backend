@@ -3,7 +3,7 @@ import { loginUser } from "../../services/Auth/loginService.js";
 
 export const loginController = async (req, res) => {
   try {
-    const result = await loginUser(req.body);
+    const result = await loginUser(req.body, req);
 
     // Only accounts that receive a session token get authenticated cookies.
     if (result.token) {
@@ -31,4 +31,23 @@ export const loginController = async (req, res) => {
       message: error.message || "Unable to log in. Please try again.",
     });
   }
+};
+
+
+
+export const logoutController = async (req, res) => {
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  };
+
+  res.clearCookie("mogsosa_session", cookieOptions);
+  res.clearCookie("token", cookieOptions);
+
+  return res.status(200).json({
+    success: true,
+    message: "Logged out successfully.",
+  });
 };

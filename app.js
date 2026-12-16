@@ -12,7 +12,8 @@ import connectDB from "./config/db.js";
 import dns from "dns";
 import authRoutes from "./routes/Auth/authRoutes.js";
 
-
+import adminRoute from "./routes/Admin/adminRoute.js";
+import membersRoute from "./routes/member/memberRoutes.js";
 import yearSetRoutes from "./routes/YearSet/yearSetRoutes.js";
 
 
@@ -34,7 +35,8 @@ app.use(indexRoutes);
 app.use("/api/auth", authRoutes);
 
 app.use("/api/year-sets", yearSetRoutes);
-
+app.use("/api/admin", adminRoute)
+app.use("/api/member", membersRoute)
 
 
 

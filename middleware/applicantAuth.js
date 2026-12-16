@@ -44,6 +44,7 @@ const applicantAuth = async (req, res, next) => {
       "pending_approval",
       "more_information_requested",
       "rejected",
+      "active"
     ];
 
     if (!allowedStatuses.includes(user.status)) {

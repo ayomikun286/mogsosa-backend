@@ -9,6 +9,13 @@ import { forgotPasswordController } from "../../controllers/Auth/forgotPasswordC
 import {
   getCurrentSessionController,
 } from "../../controllers/Auth/sessionController.js";
+import {
+  upgradeApplicantSessionController,
+} from "../../controllers/Auth/upgradeApplicantSessionController.js";
+
+import {
+  submitInformationResponseController,
+} from "../../controllers/Auth/submitInformationResponseController.js";
 import { resetPasswordController } from "../../controllers/Auth/resetPasswordController.js";
 import {
   registerController,
@@ -16,7 +23,7 @@ import {
   resendVerificationController,
   changeEmailController
 } from "../../controllers/Auth/registrationController.js";
-import { loginController } from "../../controllers/Auth/loginController.js";
+import { loginController ,logoutController } from "../../controllers/Auth/loginController.js";
 const router = express.Router();
 
 // Register
@@ -32,6 +39,8 @@ router.post("/resend-verification", signupLimiter, resendVerificationController)
 // Change Email Address
 router.post("/change-email", signupLimiter, changeEmailController);
 router.post("/login", loginLimiter, loginController);
+router.post("/logout", logoutController);
+
 // Forgot Password
 router.post("/forgot-password", forgotPasswordController);
 router.post("/reset-password", resetPasswordController);
@@ -44,6 +53,21 @@ router.get(
   applicationStatusController
 );
 
+router.post(
+  "/upgrade-applicant-session",
+  applicantAuth,
+  upgradeApplicantSessionController
+);
+
+router.patch(
+  "/submit-information-response",
+  applicantAuth,
+  submitInformationResponseController
+);
+
 router.get("/me", getCurrentSessionController);
+
+
+
 
 export default router;

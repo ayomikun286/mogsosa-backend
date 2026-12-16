@@ -1,8 +1,9 @@
+
 import jwt from "jsonwebtoken";
+
 import registerUser from "../../services/Auth/registerService.js";
 import verifyEmail from "../../services/Auth/verifyEmailService.js";
 import resendVerification from "../../services/Auth/resendVerificationService.js";
-
 import changeEmail from "../../services/Auth/changeEmailService.js";
 
 // REGISTER CONTROLLER
@@ -32,9 +33,11 @@ export const registerController = async (req, res) => {
       });
     }
 
-    const result = await registerUser(req.body);
+    const result = await registerUser({
+      ...req.body,
+      req,
+    });
 
-    // Store temporary verification session in HttpOnly cookie
     res.cookie("mogsosa_session", result.sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -49,7 +52,6 @@ export const registerController = async (req, res) => {
       success: true,
       ...responseData,
     });
-
   } catch (error) {
     return res.status(400).json({
       success: false,
@@ -58,19 +60,13 @@ export const registerController = async (req, res) => {
   }
 };
 
-
-
-
-
-// VERIFY EMAIL CONTROLLER ///
+// VERIFY EMAIL CONTROLLER
 export const verifyEmailController = async (req, res) => {
   try {
     const { token } = req.body;
 
-    // Verify email and update account status
-    const result = await verifyEmail(token);
+    const result = await verifyEmail(token, req);
 
-    // Generate a fresh applicant session
     const sessionToken = jwt.sign(
       {
         userId: result.userId.toString(),
@@ -80,7 +76,6 @@ export const verifyEmailController = async (req, res) => {
       { expiresIn: "30m" }
     );
 
-    // Store applicant session in HttpOnly cookie
     res.cookie("mogsosa_session", sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
@@ -95,7 +90,6 @@ export const verifyEmailController = async (req, res) => {
       accountStatus: result.accountStatus,
       accessType: "applicant",
     });
-
   } catch (error) {
     return res.status(400).json({
       success: false,
@@ -104,13 +98,12 @@ export const verifyEmailController = async (req, res) => {
   }
 };
 
-
-
+// RESEND VERIFICATION CONTROLLER
 export const resendVerificationController = async (req, res) => {
   try {
     const { email } = req.body;
 
-    const result = await resendVerification(email);
+    const result = await resendVerification(email, req);
 
     return res.status(200).json({
       success: true,
@@ -124,7 +117,7 @@ export const resendVerificationController = async (req, res) => {
   }
 };
 
-
+// CHANGE EMAIL CONTROLLER
 export const changeEmailController = async (req, res) => {
   try {
     const { currentEmail, newEmail, password } = req.body;
@@ -133,6 +126,7 @@ export const changeEmailController = async (req, res) => {
       currentEmail,
       newEmail,
       password,
+      req,
     });
 
     return res.status(200).json({

@@ -4,11 +4,11 @@ import User from "../../models/User.js";
 export const getApplicationStatus = async (userId) => {
   const user = await User.findById(userId)
     .select(
-      "firstName lastName otherNames email yearSetId status registration approval informationRequests"
+      "firstName lastName otherNames email alumniId yearSetId status registration approval informationRequests"
     )
     .populate({
       path: "yearSetId",
-      select: "name year",
+      select: "name graduationYear",
     })
     .lean();
 
@@ -20,12 +20,13 @@ export const getApplicationStatus = async (userId) => {
       lastName: user.lastName,
       otherNames: user.otherNames || "",
       email: user.email,
+      alumniId: user.alumniId || null,
     },
 
     yearSet: user.yearSetId
       ? {
           name: user.yearSetId.name || "",
-          year: user.yearSetId.year || null,
+          graduationYear: user.yearSetId.graduationYear || null,
         }
       : null,
 
@@ -33,6 +34,7 @@ export const getApplicationStatus = async (userId) => {
 
     registration: {
       submittedAt: user.registration?.submittedAt || null,
+      approvedAt: user.registration?.approvedAt || null,
     },
 
     approval: {

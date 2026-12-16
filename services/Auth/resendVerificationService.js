@@ -5,8 +5,9 @@ import validator from "validator";
 import User from "../../models/User.js";
 import sendEmail from "../Email/emailService.js";
 import verificationTemplate from "../Email/templates/verificationTemplate.js";
+import { createAuditLog } from "../auditLog.service.js";
 
-const resendVerification = async (email) => {
+const resendVerification = async (email, req) => {
   if (!email || typeof email !== "string") {
     throw new Error("Please provide your email address.");
   }
@@ -93,6 +94,19 @@ const resendVerification = async (email) => {
       "Unable to resend verification email. Please try again."
     );
   }
+
+  // Record successful verification email resend.
+  await createAuditLog({
+    actor: user._id,
+    action: "account.verification_email_resent",
+    resource: "User",
+    resourceId: user._id,
+    targetUser: user._id,
+    details: {
+      email: user.email,
+    },
+    req,
+  });
 
   return response;
 };

@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import validator from "validator";
 import User from "../../models/User.js";
+import { createAuditLog } from "../auditLog.service.js";
 
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCK_TIME = 15 * 60 * 1000; // 15 minutes
@@ -19,7 +20,7 @@ const createToken = (user, type, expiresIn) => {
   );
 };
 
-export const loginUser = async ({ email, password }) => {
+export const loginUser = async ({ email, password, req }) => {
   if (!email || !password) {
     throw new Error("Email and password are required.");
   }
@@ -35,6 +36,7 @@ export const loginUser = async ({ email, password }) => {
   }).select("+password");
 
   if (!user) {
+    // Do not reveal whether an account exists.
     throw new Error("Invalid email or password.");
   }
 
@@ -43,6 +45,19 @@ export const loginUser = async ({ email, password }) => {
     const remainingMinutes = Math.ceil(
       (user.lockUntil.getTime() - Date.now()) / 60000
     );
+
+    await createAuditLog({
+      actor: user._id,
+      action: "auth.login_blocked",
+      resource: "User",
+      resourceId: user._id,
+      targetUser: user._id,
+      details: {
+        reason: "account_locked",
+        remainingMinutes,
+      },
+      req,
+    });
 
     throw new Error(
       `Too many failed login attempts. Try again in ${remainingMinutes} minute(s).`
@@ -59,7 +74,6 @@ export const loginUser = async ({ email, password }) => {
     password,
     user.password
   );
-
 
   if (!passwordMatches) {
     const now = new Date();
@@ -102,7 +116,25 @@ export const loginUser = async ({ email, password }) => {
       );
     }
 
-    if (updatedUser.loginAttempts >= MAX_LOGIN_ATTEMPTS) {
+    const locked = updatedUser.loginAttempts >= MAX_LOGIN_ATTEMPTS;
+
+    await createAuditLog({
+      actor: user._id,
+      action: locked
+        ? "auth.account_locked"
+        : "auth.login_failed",
+      resource: "User",
+      resourceId: user._id,
+      targetUser: user._id,
+      details: {
+        reason: "incorrect_password",
+        attempts: updatedUser.loginAttempts,
+        ...(locked && { lockDurationMinutes: 15 }),
+      },
+      req,
+    });
+
+    if (locked) {
       throw new Error(
         "Too many failed login attempts. Your account is locked for 15 minutes."
       );
@@ -111,15 +143,12 @@ export const loginUser = async ({ email, password }) => {
     throw new Error("Invalid email or password.");
   }
 
-
   // Reset failed attempts after successful authentication.
   if (user.loginAttempts > 0 || user.lockUntil) {
     user.loginAttempts = 0;
     user.lockUntil = null;
     await user.save();
   }
-
-
 
   // All application-stage accounts use one applicant session.
   const applicantStatuses = [
@@ -135,6 +164,19 @@ export const loginUser = async ({ email, password }) => {
       "applicant",
       process.env.APPLICANT_TOKEN_EXPIRES_IN || "30m"
     );
+
+    await createAuditLog({
+      actor: user._id,
+      action: "auth.login_success",
+      resource: "User",
+      resourceId: user._id,
+      targetUser: user._id,
+      details: {
+        accessType: "applicant",
+        accountStatus: user.status,
+      },
+      req,
+    });
 
     return {
       success: true,
@@ -160,6 +202,20 @@ export const loginUser = async ({ email, password }) => {
       process.env.JWT_EXPIRES_IN || "7d"
     );
 
+    await createAuditLog({
+      actor: user._id,
+      action: "auth.login_success",
+      resource: "User",
+      resourceId: user._id,
+      targetUser: user._id,
+      details: {
+        accessType: "member",
+        accountStatus: user.status,
+        roles: user.roles,
+      },
+      req,
+    });
+
     return {
       success: true,
       accountStatus: user.status,
@@ -172,5 +228,4 @@ export const loginUser = async ({ email, password }) => {
   throw new Error(
     "Your account is not currently eligible to log in."
   );
-
 };

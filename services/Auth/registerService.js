@@ -10,9 +10,7 @@ import YearSet from "../../models/YearSet/yearSet.js";
 
 import sendEmail from "../Email/emailService.js";
 import verificationTemplate from "../Email/templates/verificationTemplate.js";
-
-
-
+import { createAuditLog } from "../auditLog.service.js";
 
 // Validate registration data
 const validateRegistrationData = (data) => {
@@ -33,7 +31,6 @@ const validateRegistrationData = (data) => {
     privacyAccepted,
   } = data;
 
-  // Required fields
   if (
     !firstName?.trim() ||
     !lastName?.trim() ||
@@ -55,7 +52,6 @@ const validateRegistrationData = (data) => {
     throw new Error("Invalid Year Set selection.");
   }
 
-  // Validate startYear only when provided
   let normalizedStartYear = null;
 
   if (startYear !== undefined && startYear !== null && startYear !== "") {
@@ -102,11 +98,11 @@ const validateRegistrationData = (data) => {
   };
 };
 
-
-
 // Register user
 const registerUser = async (data) => {
-  const userData = validateRegistrationData(data);
+  const { req, ...registrationData } = data;
+
+  const userData = validateRegistrationData(registrationData);
 
   // Check Year Set availability
   const yearSet = await YearSet.findOne({
@@ -163,8 +159,9 @@ const registerUser = async (data) => {
     },
   });
 
-  // Build verification 
-  const verificationUrl = `${frontendUrl.replace(/\/$/, "")}/verify-email-link?token=${verificationToken}`;
+  // Build verification link
+  const verificationUrl =
+    `${frontendUrl.replace(/\/$/, "")}/verify-email-link?token=${verificationToken}`;
 
   // Generate email HTML
   const html = verificationTemplate({
@@ -173,7 +170,6 @@ const registerUser = async (data) => {
     crestUrl: process.env.MOGSOSA_CREST_URL || "",
     schoolImageUrl: process.env.MOGSOSA_SCHOOL_IMAGE_URL || "",
   });
-
 
   // Send verification email
   try {
@@ -185,7 +181,6 @@ const registerUser = async (data) => {
   } catch (error) {
     console.error("MOGSOSA verification email failed:", error);
 
-    // Remove account if verification email could not be sent
     await User.findByIdAndDelete(user._id);
 
     throw new Error(
@@ -193,9 +188,22 @@ const registerUser = async (data) => {
     );
   }
 
+  // Record successful registration
+  await createAuditLog({
+    actor: user._id,
+    action: "account.registered",
+    resource: "User",
+    resourceId: user._id,
+    targetUser: user._id,
+    details: {
+      email: user.email,
+      yearSetId: user.yearSetId,
+      yearSetName: yearSet.name,
+      status: user.status,
+    },
+    req,
+  });
 
-  // Generate temporary verification session
-  
   // Generate applicant session
   const sessionToken = jwt.sign(
     {
@@ -207,13 +215,13 @@ const registerUser = async (data) => {
   );
 
   return {
-    message: "Registration successful. Please check your email to verify your account.",
+    message:
+      "Registration successful. Please check your email to verify your account.",
     userId: user._id,
     sessionToken,
     accessType: "applicant",
     accountStatus: user.status,
   };
-
 };
 
 export default registerUser;

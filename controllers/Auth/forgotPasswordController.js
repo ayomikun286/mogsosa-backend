@@ -4,7 +4,7 @@ export const forgotPasswordController = async (req, res) => {
   try {
     const { email } = req.body;
 
-    const result = await forgotPasswordService(email);
+    const result = await forgotPasswordService(email, req);
 
     return res.status(200).json(result);
   } catch (error) {

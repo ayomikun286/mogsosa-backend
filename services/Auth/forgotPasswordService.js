@@ -1,7 +1,9 @@
+
 import crypto from "crypto";
 import User from "../../models/User.js";
-import sendEmail  from "../../services/Email/emailService.js";
+import sendEmail from "../../services/Email/emailService.js";
 import passwordResetTemplate from "../Email/templates/passwordResetTemplate.js";
+import { createAuditLog } from "../auditLog.service.js";
 
 const RESET_TOKEN_EXPIRY = 30 * 60 * 1000; // 30 minutes
 const RESET_REQUEST_COOLDOWN = 60 * 1000; // 1 minute
@@ -9,7 +11,7 @@ const RESET_REQUEST_COOLDOWN = 60 * 1000; // 1 minute
 const GENERIC_RESPONSE =
   "If an account exists with this email, a password reset link will be sent shortly.";
 
-export const forgotPasswordService = async (email) => {
+export const forgotPasswordService = async (email, req) => {
   const normalizedEmail = email?.trim().toLowerCase();
 
   if (!normalizedEmail) {
@@ -93,6 +95,20 @@ export const forgotPasswordService = async (email) => {
 
     throw error;
   }
+
+  // Record successful password reset request.
+  await createAuditLog({
+    actor: user._id,
+    action: "account.password_reset_requested",
+    resource: "User",
+    resourceId: user._id,
+    targetUser: user._id,
+    details: {
+      method: "email",
+      expiresInMinutes: 30,
+    },
+    req,
+  });
 
   return {
     success: true,

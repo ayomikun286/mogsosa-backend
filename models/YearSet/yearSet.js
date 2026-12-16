@@ -34,11 +34,12 @@ const yearSetSchema = new mongoose.Schema(
       default: true,
     },
 
-    representativeName: {
-      type: String,
-      trim: true,
-      default: "",
-    },
+    leaders: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
   },
   { timestamps: true }
 );

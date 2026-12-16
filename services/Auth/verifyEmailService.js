@@ -1,8 +1,9 @@
 
 import crypto from "crypto";
 import User from "../../models/User.js";
+import { createAuditLog } from "../auditLog.service.js";
 
-const verifyEmail = async (token) => {
+const verifyEmail = async (token, req) => {
   if (!token || typeof token !== "string") {
     throw new Error("Verification token is required.");
   }
@@ -35,10 +36,26 @@ const verifyEmail = async (token) => {
 
   await user.save();
 
+  // Record successful email verification
+  await createAuditLog({
+    actor: user._id,
+    action: "account.email_verified",
+    resource: "User",
+    resourceId: user._id,
+    targetUser: user._id,
+    details: {
+      email: user.email,
+      previousStatus: "pending_email_verification",
+      newStatus: "pending_approval",
+    },
+    req,
+  });
+
   return {
-    message: "Email verified successfully. Your registration is awaiting approval.",
+    message:
+      "Email verified successfully. Your registration is awaiting approval.",
     userId: user._id,
-  accountStatus: user.status,
+    accountStatus: user.status,
   };
 };
 

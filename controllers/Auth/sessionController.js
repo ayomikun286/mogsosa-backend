@@ -24,9 +24,19 @@ export const getCurrentSessionController = async (req, res) => {
       });
     }
 
-    const user = await User.findById(decoded.userId).select(
-      "firstName lastName email roles status emailVerified yearSetId"
-    );
+    const user = await User.findById(decoded.userId)
+      .select(
+        "firstName lastName email phone otherNames country stateOrRegion profession bio directoryVisibility roles status emailVerified alumniId yearSetId approval.reviewedBy approval.reviewedAt"
+      )
+      .populate({
+        path: "yearSetId",
+        select: "name graduationYear",
+      })
+      .populate({
+        path: "approval.reviewedBy",
+        select: "firstName lastName roles",
+      })
+      .lean();
 
     if (!user) {
       return res.status(401).json({
@@ -67,6 +77,7 @@ export const getCurrentSessionController = async (req, res) => {
       accountStatus: user.status,
       accessType: decoded.type,
     });
+
   } catch (error) {
     if (
       error.name === "JsonWebTokenError" ||

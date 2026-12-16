@@ -8,6 +8,7 @@ export const resetPasswordController = async (req, res) => {
     const result = await resetPasswordService({
       token,
       password,
+      req
     });
 
     return res.status(200).json(result);
