@@ -1,5 +1,5 @@
 
-import { updateMemberProfile } from "../../services/member/profileService.js";
+import { updateMemberProfile } from "../../services/Member/profileService.js";
 
 export const updateProfile = async (req, res) => {
   try {
