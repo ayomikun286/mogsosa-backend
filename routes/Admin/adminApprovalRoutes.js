@@ -8,15 +8,32 @@ import {
   adminApproveMemberController,
   adminRequestMoreInformationController,
   adminRejectMemberController,
+  getVerificationApplicantsController,
 } from "../../controllers/Admin/adminApprovalController.js";
 
 const router = express.Router();
+
+
+
+// api/admin/member
+
+
+
+// Get verification applicants
+router.get(
+  "/verification",
+  memberAuth,
+  authorizeRoles("admin",  "executive", "yearSetLeader"),
+  getVerificationApplicantsController
+);
+
+
 
 // Approve application
 router.patch(
   "/:memberId/approve",
   memberAuth,
-  authorizeRoles("admin", "superAdmin"),
+  authorizeRoles("admin", "executive", "yearSetLeader"),
   adminApproveMemberController
 );
 
@@ -24,7 +41,7 @@ router.patch(
 router.patch(
   "/:memberId/request-information",
   memberAuth,
-  authorizeRoles("admin", "superAdmin"),
+  authorizeRoles("admin", "executive", "yearSetLeader"),
   adminRequestMoreInformationController
 );
 
@@ -32,8 +49,10 @@ router.patch(
 router.patch(
   "/:memberId/reject",
   memberAuth,
-  authorizeRoles("admin", "superAdmin"),
+  authorizeRoles("admin", "executive", "yearSetLeader"),
   adminRejectMemberController
 );
+
+
 
 export default router;

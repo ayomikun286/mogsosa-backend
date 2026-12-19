@@ -6,6 +6,7 @@ const ALLOWED_PROFILE_FIELDS = [
   "firstName",
   "lastName",
   "otherNames",
+  "email",
   "phone",
   "country",
   "stateOrRegion",
@@ -22,7 +23,10 @@ export const updateMemberProfile = async (userId, updates, req) => {
         throw new Error(`${field} must be a string.`);
       }
 
-      profileUpdates[field] = updates[field].trim();
+      profileUpdates[field] =
+        field === "email"
+          ? updates[field].trim().toLowerCase()
+          : updates[field].trim();
     }
   }
 
@@ -45,6 +49,20 @@ export const updateMemberProfile = async (userId, updates, req) => {
     throw new Error("Country cannot be empty.");
   }
 
+  if ("email" in profileUpdates) {
+    const email = profileUpdates.email;
+
+    if (!email) {
+      throw new Error("Email address cannot be empty.");
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+      throw new Error("Please provide a valid email address.");
+    }
+  }
+
   const user = await User.findById(userId);
 
   if (!user) {
@@ -52,8 +70,43 @@ export const updateMemberProfile = async (userId, updates, req) => {
   }
 
   const changes = {};
+  let emailChanged = false;
 
+  // Check whether the new email belongs to another account.
+  if (
+    profileUpdates.email &&
+    profileUpdates.email !== user.email.toLowerCase()
+  ) {
+    const existingUser = await User.findOne({
+      email: profileUpdates.email,
+      _id: { $ne: userId },
+    });
+
+    if (existingUser) {
+      throw new Error("This email address is already in use.");
+    }
+
+    user.email = profileUpdates.email;
+    user.emailVerified = false;
+
+    // Clear the previous verification details.
+    user.set("emailVerification.tokenHash", null);
+    user.set("emailVerification.expiresAt", null);
+    user.set("emailVerification.sentAt", null);
+    user.set("emailVerification.verifiedAt", null);
+
+    emailChanged = true;
+
+    // Avoid storing the actual email address in the audit log.
+    changes.email = {
+      changed: true,
+    };
+  }
+
+  // Apply other profile changes.
   for (const [field, newValue] of Object.entries(profileUpdates)) {
+    if (field === "email") continue;
+
     const oldValue = user[field] || "";
 
     if (oldValue !== newValue) {
@@ -70,7 +123,15 @@ export const updateMemberProfile = async (userId, updates, req) => {
     return user;
   }
 
-  await user.save();
+  try {
+    await user.save();
+  } catch (error) {
+    if (error.code === 11000 && emailChanged) {
+      throw new Error("This email address is already in use.");
+    }
+
+    throw error;
+  }
 
   await createAuditLog({
     actor: userId,
@@ -80,6 +141,7 @@ export const updateMemberProfile = async (userId, updates, req) => {
     targetUser: user._id,
     details: {
       changes,
+      emailChanged,
     },
     req,
   });

@@ -3,7 +3,13 @@ import {
   approveMember,
   requestMoreInformation,
   rejectMember,
+  
 } from "../../services/Approval/memberApprovalService.js";
+
+import {getVerificationApplicants} from "../../services/Approval/verificationService.js";
+
+
+
 
 // Approve application
 export const adminApproveMemberController = async (req, res) => {
@@ -64,6 +70,27 @@ export const adminRejectMemberController = async (req, res) => {
     return res.status(400).json({
       success: false,
       message: error.message || "Unable to reject application.",
+    });
+  }
+};
+
+
+// Get verification applicants
+export const getVerificationApplicantsController = async (req, res) => {
+  try {
+    const result = await getVerificationApplicants(req.user);
+
+    return res.status(200).json({
+      success: true,
+      message: "Verification applicants fetched successfully.",
+      ...result,
+    });
+  } catch (error) {
+    console.error("Get verification applicants error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Unable to fetch verification applicants.",
     });
   }
 };

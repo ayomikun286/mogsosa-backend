@@ -239,11 +239,12 @@ const userSchema = new Schema(
           enum: [
             "member",
             "admin",
-            "superAdmin",
+            "executive",
             "yearSetLeader",
             "forumModerator",
             "secretary",
             "treasurer",
+            "pro"
           ],
         },
       ],
@@ -288,6 +289,7 @@ const userSchema = new Schema(
         "more_information_requested",
         "rejected",
         "active",
+        "suspended"
       ],
       default: "pending_email_verification",
     },
@@ -309,6 +311,37 @@ const userSchema = new Schema(
         default: null,
       },
     },
+
+    // Account suspension
+suspension: {
+  reason: {
+    type: String,
+    trim: true,
+    default: "",
+  },
+
+  suspendedBy: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    default: null,
+  },
+
+  suspendedAt: {
+    type: Date,
+    default: null,
+  },
+
+  reactivatedBy: {
+    type: Schema.Types.ObjectId,
+    ref: "User",
+    default: null,
+  },
+
+  reactivatedAt: {
+    type: Date,
+    default: null,
+  },
+},
 
     // Approval information
     approval: {

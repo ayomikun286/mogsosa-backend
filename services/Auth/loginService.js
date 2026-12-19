@@ -70,6 +70,12 @@ export const loginUser = async ({ email, password, req }) => {
     user.lockUntil = null;
   }
 
+  if (user.status === "suspended") {
+  throw new Error(
+    "Your account has been suspended. Please contact the association for assistance."
+  );
+}
+
   const passwordMatches = await bcrypt.compare(
     password,
     user.password

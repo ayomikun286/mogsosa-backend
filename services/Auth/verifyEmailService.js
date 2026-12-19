@@ -19,7 +19,9 @@ const verifyEmail = async (token, req) => {
     "emailVerification.tokenHash": tokenHash,
     "emailVerification.expiresAt": { $gt: new Date() },
     emailVerified: false,
-    status: "pending_email_verification",
+    status: {
+      $in: ["pending_email_verification", "active"],
+    },
   }).select("+emailVerification.tokenHash");
 
   if (!user) {
@@ -27,13 +29,17 @@ const verifyEmail = async (token, req) => {
   }
 
   // Verify email and update account status
+  const previousStatus = user.status;
+
   user.emailVerified = true;
-  user.status = "pending_approval";
+
+  if (previousStatus === "pending_email_verification") {
+    user.status = "pending_approval";
+  }
 
   user.emailVerification.verifiedAt = new Date();
   user.emailVerification.tokenHash = null;
   user.emailVerification.expiresAt = null;
-
   await user.save();
 
   // Record successful email verification
@@ -45,8 +51,8 @@ const verifyEmail = async (token, req) => {
     targetUser: user._id,
     details: {
       email: user.email,
-      previousStatus: "pending_email_verification",
-      newStatus: "pending_approval",
+      previousStatus,
+      newStatus: user.status,
     },
     req,
   });

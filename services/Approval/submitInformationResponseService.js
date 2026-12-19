@@ -45,6 +45,9 @@ export const submitInformationResponseService = async ({
   pendingRequest.status = "answered";
   pendingRequest.respondedAt = new Date();
 
+  // Return the application to the approval queue.
+  applicant.status = "pending_approval";
+
   applicant.approval.history.push({
     action: "information_submitted",
     performedBy: applicant._id,

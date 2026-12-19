@@ -70,7 +70,7 @@ export const verifyEmailController = async (req, res) => {
     const sessionToken = jwt.sign(
       {
         userId: result.userId.toString(),
-        type: "applicant",
+        type: result.accountStatus === "active" ? "member" : "applicant",
       },
       process.env.JWT_SECRET,
       { expiresIn: "30m" }
@@ -88,7 +88,7 @@ export const verifyEmailController = async (req, res) => {
       success: true,
       message: result.message,
       accountStatus: result.accountStatus,
-      accessType: "applicant",
+     accessType: "applicant",
     });
   } catch (error) {
     return res.status(400).json({

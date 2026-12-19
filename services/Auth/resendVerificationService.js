@@ -26,9 +26,10 @@ const resendVerification = async (email, req) => {
   const user = await User.findOne({
     email: normalizedEmail,
     emailVerified: false,
-    status: "pending_email_verification",
+    status: {
+      $in: ["pending_email_verification", "active"],
+    },
   }).select("+emailVerification.tokenHash");
-
   if (!user) {
     return response;
   }
