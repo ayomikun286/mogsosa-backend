@@ -97,11 +97,13 @@ const announcementSchema = new mongoose.Schema(
             required: true,
         },
 
-        // Relevant Class Set, when applicable
-        yearSetId: {
-            type: mongoose.Schema.Types.ObjectId,
-            ref: "YearSet",
-            default: null,
+        // Relevant Class Sets, when audience is class_set
+        yearSetIds: {
+            type: [{
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "YearSet",
+            }],
+            default: [],
         },
 
         // Allow a Class Set announcement to appear
@@ -166,6 +168,12 @@ const announcementSchema = new mongoose.Schema(
         author: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
+            required: true,
+        },
+
+        authorRole: {
+            type: String,
+            enum: ["pro", "yearSetLeader", "executive"],
             required: true,
         },
 
@@ -235,11 +243,16 @@ const announcementSchema = new mongoose.Schema(
 );
 
 // Validate Class Set audience requirements
-announcementSchema.pre("validate", function (next) {
-    if (this.audience === "class_set" && !this.yearSetId) {
+
+// Validate Class Set audience requirements
+announcementSchema.pre("validate", function () {
+    if (
+        this.audience === "class_set" &&
+        (!this.yearSetIds || this.yearSetIds.length === 0)
+    ) {
         this.invalidate(
-            "yearSetId",
-            "A Class Set must be selected for this audience."
+            "yearSetIds",
+            "At least one Class Set must be selected for this audience."
         );
     }
 
@@ -282,21 +295,19 @@ announcementSchema.pre("validate", function (next) {
             "A published announcement must have published status."
         );
     }
-
-    next();
 });
 
 // Useful indexes for retrieving announcements
 announcementSchema.index({ status: 1, publicationStatus: 1 });
 announcementSchema.index({ audience: 1, status: 1 });
-announcementSchema.index({ yearSetId: 1, status: 1 });
+announcementSchema.index({ yearSetIds: 1, status: 1 });
 announcementSchema.index({ category: 1 });
 announcementSchema.index({ priority: 1 });
 announcementSchema.index({ scheduledPublishAt: 1 });
 
 const Announcement =
-  mongoose.models.Announcement ||
-  mongoose.model("Announcement", announcementSchema);
+    mongoose.models.Announcement ||
+    mongoose.model("Announcement", announcementSchema);
 
 export default Announcement;
 

@@ -95,8 +95,8 @@ export const getProAnnouncements = async (user, options = {}) => {
 
   const [announcements, totalAnnouncements] = await Promise.all([
     Announcement.find(filter)
-      .populate("author", "firstName lastName alumniId")
-      .populate("yearSetId", "name graduationYear")
+      .populate("author", "firstName lastName alumniId roles")
+      .populate("yearSetIds", "name graduationYear")
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -143,8 +143,8 @@ export const getExecutivePendingAnnouncements = async (
 
   const [announcements, totalAnnouncements] = await Promise.all([
     Announcement.find(filter)
-      .populate("author", "firstName lastName alumniId")
-      .populate("yearSetId", "name year")
+      .populate("author", "firstName lastName alumniId roles")
+      .populate("yearSetIds", "name graduationYear")
       .sort({ submittedAt: 1 })
       .skip((page - 1) * limit)
       .limit(limit)

@@ -30,6 +30,9 @@ const buildAnnouncementResponse = (
   hasMore: page * limit < totalAnnouncements,
 });
 
+
+
+
 const validateCategory = (category) => {
   if (category && !VALID_CATEGORIES.includes(category)) {
     const error = new Error("Invalid announcement category.");
@@ -44,7 +47,7 @@ const fetchAnnouncements = async (filter, options = {}) => {
   const [announcements, totalAnnouncements] = await Promise.all([
     Announcement.find(filter)
       .populate("author", "firstName lastName")
-      .populate("yearSetId", "name year")
+      .populate("yearSetIds", "name graduationYear")
       .sort({ publishedAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
@@ -61,10 +64,7 @@ const fetchAnnouncements = async (filter, options = {}) => {
   );
 };
 
-
-
-
-// All association announcements
+// All announcements available to the logged-in member
 export const getAllMemberAnnouncements = async (user, options = {}) => {
   if (!user?._id) {
     const error = new Error("Member information could not be verified.");
@@ -80,6 +80,15 @@ export const getAllMemberAnnouncements = async (user, options = {}) => {
     { audience: "verified_members" },
   ];
 
+  // Include announcements targeting the member's Class Set
+  if (user.yearSetId) {
+    allowedAudiences.push({
+      audience: "class_set",
+      yearSetIds: user.yearSetId,
+    });
+  }
+
+  // Include executive-only announcements for executives
   if (user.roles?.includes("executive")) {
     allowedAudiences.push({
       audience: "executive_only",
@@ -98,13 +107,12 @@ export const getAllMemberAnnouncements = async (user, options = {}) => {
   return fetchAnnouncements(filter, options);
 };
 
-
-
-
 // Announcements for the member's own Class Set
 export const getClassSetAnnouncements = async (user, options = {}) => {
   if (!user?._id || !user?.yearSetId) {
-    const error = new Error("Member Class Set information could not be verified.");
+    const error = new Error(
+      "Member Class Set information could not be verified."
+    );
     error.statusCode = 403;
     throw error;
   }
@@ -115,7 +123,7 @@ export const getClassSetAnnouncements = async (user, options = {}) => {
   const filter = {
     status: "published",
     audience: "class_set",
-    yearSetId: user.yearSetId,
+    yearSetIds: user.yearSetId,
   };
 
   if (category) {

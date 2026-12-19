@@ -17,6 +17,10 @@ import {
 } from "../../controllers/announcement/announcementReviewController.js";
 
 import {
+    getPublicAnnouncements,
+    getPublicAnnouncementBySlug
+} from "../../controllers/announcement/announcementPublicController.js";
+import {
     getProAnnouncementsController,
     getExecutivePendingAnnouncementsController,
 } from "../../controllers/announcement/announcementQueueController.js";
@@ -35,6 +39,16 @@ router.post(
     authorizeRoles("pro", "yearSetLeader"),
     createAnnouncementController
 );
+
+
+
+// Public announcements
+router.get(
+    "/public",
+    getPublicAnnouncements
+);
+
+router.get("/public/:slug", getPublicAnnouncementBySlug);
 
 // Update announcement
 router.put(
