@@ -1,5 +1,5 @@
 
-import Announcement from "../../models/Announcement.js";
+import Announcement from "../../models/announcement.js";
 
 const VALID_CATEGORIES = [
   "general_news",
