@@ -1,7 +1,7 @@
 import {
     getPublicAnnouncementsService,
     getPublicAnnouncementBySlugService,
-} from "../../services/announcement/announcementPublicService.js";
+} from "../../services/Announcement/announcementPublicService.js";
 
 // Get all public announcements
 export const getPublicAnnouncements = async (req, res) => {
