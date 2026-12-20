@@ -14,6 +14,8 @@ import {
     approveAnnouncementController,
     requestAnnouncementChangesController,
     rejectAnnouncementController,
+    publishAnnouncementController,
+    moveAnnouncementToDraftController
 } from "../../controllers/announcement/announcementReviewController.js";
 
 import {
@@ -23,6 +25,7 @@ import {
 import {
     getProAnnouncementsController,
     getExecutivePendingAnnouncementsController,
+    getYearSetLeaderAnnouncementsController
 } from "../../controllers/announcement/announcementQueueController.js";
 
 import {
@@ -128,6 +131,29 @@ router.get(
     getExecutivePendingAnnouncementsController
 );
 
+
+// Year Set Leader announcement management queue
+router.get(
+    "/year-set-leader",
+    memberAuth,
+    authorizeRoles("yearSetLeader"),
+    getYearSetLeaderAnnouncementsController
+);
+
+// PRO publishes an approved announcement
+router.patch(
+    "/:announcementId/publish",
+    memberAuth,
+    authorizeRoles("pro"),
+    publishAnnouncementController
+);
+
+router.patch(
+    "/:announcementId/draft",
+    memberAuth,
+    authorizeRoles("pro"),
+    moveAnnouncementToDraftController
+);
 
 export default router;
 

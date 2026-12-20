@@ -31,12 +31,17 @@ export const getAllYearSets = async (req, res) => {
 // GET AVAILABLE YEAR SETS (SIGNUP)
 // ========================================
 
+
 export const getAvailableYearSets = async (req, res) => {
   try {
     const yearSets = await YearSet.find({
       isRegistrationOpen: true,
     })
-      .select("name graduationYear")
+      .select("name graduationYear leaders")
+      .populate({
+        path: "leaders",
+        select: "firstName lastName fullName",
+      })
       .sort({ graduationYear: 1 })
       .lean();
 
@@ -54,6 +59,7 @@ export const getAvailableYearSets = async (req, res) => {
     });
   }
 };
+
 
 // ========================================
 // CREATE YEAR SET (ADMIN)

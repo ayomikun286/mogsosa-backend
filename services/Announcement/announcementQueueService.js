@@ -160,3 +160,69 @@ export const getExecutivePendingAnnouncements = async (
     limit
   );
 };
+
+
+
+
+
+// Get announcements created by a Year Set Leader
+export const getYearSetLeaderAnnouncements = async (
+  user,
+  options = {}
+) => {
+  if (!user?._id || !user.roles?.includes("yearSetLeader")) {
+    const error = new Error(
+      "You do not have permission to access Class Set announcements."
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (!user.yearSetId) {
+    const error = new Error(
+      "You are not assigned to a Class Set."
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const { page, limit } = getPagination(options);
+
+  const status = options.status || "";
+  const category = options.category || "";
+
+  validateQueueFilters({ status, category });
+
+  const filter = {
+    author: user._id,
+    audience: "class_set",
+    yearSetIds: user.yearSetId,
+  };
+
+  if (status) {
+    filter.status = status;
+  }
+
+  if (category) {
+    filter.category = category;
+  }
+
+  const [announcements, totalAnnouncements] = await Promise.all([
+    Announcement.find(filter)
+      .populate("author", "firstName lastName alumniId roles")
+      .populate("yearSetIds", "name graduationYear")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+
+    Announcement.countDocuments(filter),
+  ]);
+
+  return buildQueueResponse(
+    announcements,
+    totalAnnouncements,
+    page,
+    limit
+  );
+};

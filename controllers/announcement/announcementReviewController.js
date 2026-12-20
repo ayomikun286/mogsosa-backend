@@ -3,6 +3,8 @@ import {
     approveAnnouncement,
     requestAnnouncementChanges,
     rejectAnnouncement,
+     publishAnnouncement,
+     moveAnnouncementToDraft,
 } from "../../services/Announcement/announcementReviewService.js";
 
 // Approve announcement
@@ -79,6 +81,59 @@ export const rejectAnnouncementController = async (req, res) => {
         return res.status(error.statusCode || 500).json({
             success: false,
             message: error.message || "Failed to reject announcement.",
+        });
+    }
+};
+
+
+
+
+export const publishAnnouncementController = async (req, res) => {
+    try {
+        const announcement = await publishAnnouncement(
+            req.user,
+            req.params.announcementId,
+            req
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Announcement published successfully.",
+            announcement,
+        });
+    } catch (error) {
+        console.error("Publish announcement error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Failed to publish announcement.",
+        });
+    }
+};
+
+
+
+
+// Move announcement to draft
+export const moveAnnouncementToDraftController = async (req, res) => {
+    try {
+        const announcement = await moveAnnouncementToDraft(
+            req.user,
+            req.params.announcementId,
+            req
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Announcement moved to draft successfully.",
+            announcement,
+        });
+    } catch (error) {
+        console.error("Move announcement to draft error:", error);
+
+        return res.status(error.statusCode || 500).json({
+            success: false,
+            message: error.message || "Failed to move announcement to draft.",
         });
     }
 };

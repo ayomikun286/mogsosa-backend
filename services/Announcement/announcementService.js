@@ -232,7 +232,7 @@ export const createAnnouncement = async (user, payload, req = null) => {
         category,
         priority,
         audience,
-       yearSetIds: selectedYearSetIds,
+        yearSetIds: selectedYearSetIds,
 
         publishToPublicPage:
             audience === "class_set" && Boolean(publishToPublicPage),
@@ -279,13 +279,6 @@ export const createAnnouncement = async (user, payload, req = null) => {
 
     return announcement;
 };
-
-
-
-
-
-
-
 
 export const updateAnnouncement = async (
     user,
@@ -342,7 +335,7 @@ export const updateAnnouncement = async (
             !announcement.yearSetIds?.length ||
             announcement.yearSetIds.length !== 1 ||
             announcement.yearSetIds[0].toString() !==
-                user.yearSetId?.toString()
+            user.yearSetId?.toString()
         ) {
             throw new Error(
                 "You can only edit announcements belonging to your assigned Class Set."
@@ -359,8 +352,11 @@ export const updateAnnouncement = async (
                 "You are not an authorised leader of this Class Set."
             );
         }
-
-        if (!["draft", "changes_requested"].includes(announcement.status)) {
+        if (
+            !["draft", "pending_pro_review", "changes_requested"].includes(
+                announcement.status
+            )
+        ) {
             throw new Error(
                 "This announcement cannot be edited at its current review stage."
             );
@@ -526,35 +522,14 @@ export const updateAnnouncement = async (
     if (action === "submit") {
         announcement.submittedAt = new Date();
 
-        if (!isPro) {
-            // Year Set Leader resubmission goes back to PRO
-            announcement.status = "pending_pro_review";
-            announcement.publicationStatus = "not_scheduled";
-            announcement.scheduledPublishAt = null;
-            announcement.scheduledBy = null;
-            announcement.publishedBy = null;
-            announcement.publishedAt = null;
-        } else if (announcement.requiresExecutiveReview) {
-            // PRO explicitly requests Executive Review
-            announcement.status = "pending_executive_review";
-            announcement.publicationStatus = "not_scheduled";
-            announcement.scheduledPublishAt = null;
-            announcement.scheduledBy = null;
-            announcement.publishedBy = null;
-            announcement.publishedAt = null;
-        } else {
-            // Normal PRO submission publishes immediately
-            announcement.status = "published";
-            announcement.publicationStatus = "published";
-            announcement.publishedBy = user._id;
+        // All resubmissions return to PRO review first.
+        announcement.status = "pending_pro_review";
 
-            if (!wasPublished || !announcement.publishedAt) {
-                announcement.publishedAt = new Date();
-            }
-
-            announcement.scheduledPublishAt = null;
-            announcement.scheduledBy = null;
-        }
+        announcement.publicationStatus = "not_scheduled";
+        announcement.scheduledPublishAt = null;
+        announcement.scheduledBy = null;
+        announcement.publishedBy = null;
+        announcement.publishedAt = null;
     } else if (!isPro) {
         // Year Set Leader saves an editable draft or requested changes
         announcement.status = "draft";
