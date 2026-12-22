@@ -17,9 +17,9 @@ import membersRoute from "./routes/member/memberRoutes.js";
 import yearSetRoutes from "./routes/YearSet/yearSetRoutes.js";
 import announcementRoutes from "./routes/announcement/announcementRoutes.js";
 import socialMediaLinkRoutes from "./routes/SocialMedia/socialMediaLinkRoutes.js";
-
-
-
+import mediaRoutes from "./routes/mediaRoutes.js";
+import heritageRoutes from "./routes/heritageRoutes.js";
+import eventRoute from "./routes/Event/eventRoutes.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dns.setDefaultResultOrder("ipv4first");
@@ -41,6 +41,11 @@ app.use("/api/admin", adminRoute)
 app.use("/api/member", membersRoute)
 app.use("/api/announcements", announcementRoutes);
 app.use("/api/social-media-links", socialMediaLinkRoutes);
+app.use("/api/media", mediaRoutes);
+app.use("/api/heritage", heritageRoutes);
+
+app.use("/api/events", eventRoute)
+
 
  const startServer = async () => {
   try {
