@@ -207,14 +207,13 @@ export const createAnnouncement = async (user, payload, req = null) => {
     let status = "draft";
 
     if (action === "submit") {
-        if (!isPro) {
-            // Year Set Leader submissions go to PRO.
-            status = "pending_pro_review";
+        if (isYearSetLeader && !isPro) {
+            // Year Set Leaders can publish directly to their assigned Class Set.
+            status = "published";
         } else if (executiveReviewRequired) {
-            // PRO can optionally send an announcement to Executive Review.
             status = "pending_executive_review";
         } else {
-            // Normal PRO submissions are published immediately.
+            // Normal PRO submissions publish immediately.
             status = "published";
         }
     }
@@ -328,19 +327,18 @@ export const updateAnnouncement = async (
         throw new Error("Invalid announcement action.");
     }
 
+
     // Year Set Leader permissions
     if (!isPro) {
         if (
-            announcement.audience !== "class_set" ||
-            !announcement.yearSetIds?.length ||
-            announcement.yearSetIds.length !== 1 ||
-            announcement.yearSetIds[0].toString() !==
-            user.yearSetId?.toString()
+            announcement.author?.toString() !== user._id.toString()
         ) {
             throw new Error(
-                "You can only edit announcements belonging to your assigned Class Set."
+                "You can only edit announcements you created."
             );
         }
+
+        // Keep the existing Class Set and leader validation below.
 
         const yearSet = await YearSet.findOne({
             _id: announcement.yearSetIds[0],
@@ -353,7 +351,7 @@ export const updateAnnouncement = async (
             );
         }
         if (
-            !["draft", "pending_pro_review", "changes_requested"].includes(
+            !["draft", "pending_pro_review", "changes_requested", "published"].includes(
                 announcement.status
             )
         ) {
@@ -515,23 +513,39 @@ export const updateAnnouncement = async (
             Boolean(requiresExecutiveReview);
     }
 
-    // Capture previous publication state before changing workflow
-    const wasPublished = announcement.status === "published";
 
     // Submission workflow
     if (action === "submit") {
         announcement.submittedAt = new Date();
 
-        // All resubmissions return to PRO review first.
-        announcement.status = "pending_pro_review";
+        if (!isPro) {
+            // Year Set Leaders publish directly.
+            announcement.status = "published";
+            announcement.publicationStatus = "published";
+            announcement.publishedBy = user._id;
+            announcement.publishedAt = new Date();
+        } else {
+            // Preserve the existing PRO workflow.
+            announcement.status = announcement.requiresExecutiveReview
+                ? "pending_executive_review"
+                : "published";
 
-        announcement.publicationStatus = "not_scheduled";
+            announcement.publicationStatus =
+                announcement.status === "published"
+                    ? "published"
+                    : "not_scheduled";
+
+            announcement.publishedBy =
+                announcement.status === "published" ? user._id : null;
+
+            announcement.publishedAt =
+                announcement.status === "published" ? new Date() : null;
+        }
+
         announcement.scheduledPublishAt = null;
         announcement.scheduledBy = null;
-        announcement.publishedBy = null;
-        announcement.publishedAt = null;
-    } else if (!isPro) {
-        // Year Set Leader saves an editable draft or requested changes
+
+    } else if (!isPro && announcement.status !== "published") {
         announcement.status = "draft";
         announcement.publicationStatus = "not_scheduled";
         announcement.scheduledPublishAt = null;

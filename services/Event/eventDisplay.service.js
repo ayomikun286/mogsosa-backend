@@ -1,5 +1,6 @@
 
 import Event from "../../models/Event/Event.js";
+import EventRegistration from "../../models/Event/EventRegistration.js";
 
 import {
     getPublicEventQuery,
@@ -15,6 +16,80 @@ const filterApprovedResources = (event) => {
         resources: (event.resources || []).filter(
             (resource) => resource.status === "approved"
         ),
+    };
+};
+
+// Add registration statistics to a collection of events.
+const addRegistrationStats = async (events) => {
+    if (!events.length) return events;
+
+    const eventIds = events.map((event) => event._id);
+
+    const registrationCounts = await EventRegistration.aggregate([
+        {
+            $match: {
+                event: { $in: eventIds },
+                status: "registered",
+            },
+        },
+        {
+            $group: {
+                _id: "$event",
+                registered: { $sum: 1 },
+            },
+        },
+    ]);
+
+    const countMap = new Map(
+        registrationCounts.map((item) => [
+            item._id.toString(),
+            item.registered,
+        ])
+    );
+
+    return events.map((event) => {
+        const registered = countMap.get(event._id.toString()) || 0;
+        const capacity = event.capacity ?? null;
+
+        return {
+            ...filterApprovedResources(event),
+            registrationStats: {
+                capacity,
+                registered,
+                remaining:
+                    capacity !== null
+                        ? Math.max(0, capacity - registered)
+                        : null,
+                isFull:
+                    capacity !== null && registered >= capacity,
+            },
+        };
+    });
+};
+
+// Add registration statistics to one event.
+const addSingleEventRegistrationStats = async (event) => {
+    if (!event) return event;
+
+    const registered = await EventRegistration.countDocuments({
+        event: event._id,
+        status: "registered",
+    });
+
+    const capacity = event.capacity ?? null;
+
+    return {
+        ...filterApprovedResources(event),
+        registrationStats: {
+            capacity,
+            registered,
+            remaining:
+                capacity !== null
+                    ? Math.max(0, capacity - registered)
+                    : null,
+            isFull:
+                capacity !== null && registered >= capacity,
+        },
     };
 };
 
@@ -70,20 +145,16 @@ const getEvents = async (baseQuery, filters = {}) => {
     ]);
 
     return {
-        events: events.map(filterApprovedResources),
+        events: await addRegistrationStats(events),
         total,
         page: currentPage,
         limit: perPage,
         totalPages: Math.ceil(total / perPage),
     };
 };
-// =============================================================================//
 
+// ============================= PUBLIC WEBSITE =============================
 
-
-
-// ============================= PUBLIC WEBSITE===================================================//
-// PUBLIC WEBSITE
 export const getPublicEvents = async (filters = {}) => {
     return getEvents(getPublicEventQuery(), filters);
 };
@@ -98,15 +169,11 @@ export const getPublicEventBySlug = async (slug) => {
         throw new Error("Event not found.");
     }
 
-    return filterApprovedResources(event);
+    return addSingleEventRegistrationStats(event);
 };
-// ==========================================================================//
 
+// ============================= MEMBERS' PORTAL =============================
 
-
-
-// ================  MEMBERS' PORTAL ===================================================================//
-// MEMBERS' PORTAL
 export const getMemberEvents = async (user, filters = {}) => {
     const audienceQuery = getMemberEventQuery(user);
 
@@ -125,6 +192,5 @@ export const getMemberEventBySlug = async (user, slug) => {
         throw new Error("Event not found.");
     }
 
-    return filterApprovedResources(event);
+    return addSingleEventRegistrationStats(event);
 };
-// ===========================================================================================//

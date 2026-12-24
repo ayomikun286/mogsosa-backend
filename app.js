@@ -11,6 +11,8 @@ import {sessionConfig} from "./config/session.js";
 import connectDB from "./config/db.js";
 import dns from "dns";
 import authRoutes from "./routes/Auth/authRoutes.js";
+import handleUploadErrors from "./middleware/handleUploadErrors.js";
+
 
 import adminRoute from "./routes/Admin/adminRoute.js";
 import membersRoute from "./routes/member/memberRoutes.js";
@@ -20,7 +22,7 @@ import socialMediaLinkRoutes from "./routes/SocialMedia/socialMediaLinkRoutes.js
 import mediaRoutes from "./routes/mediaRoutes.js";
 import heritageRoutes from "./routes/heritageRoutes.js";
 import eventRoute from "./routes/Event/eventRoutes.js";
-
+import document from "./routes/documentRoutes.js";
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dns.setDefaultResultOrder("ipv4first");
 const app = express();
@@ -45,6 +47,12 @@ app.use("/api/media", mediaRoutes);
 app.use("/api/heritage", heritageRoutes);
 
 app.use("/api/events", eventRoute)
+app.use("/api/document", document)
+
+
+
+
+app.use(handleUploadErrors);
 
 
  const startServer = async () => {

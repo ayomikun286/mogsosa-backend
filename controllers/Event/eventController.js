@@ -18,6 +18,15 @@ import {
 } from "../../services/Event/eventDisplay.service.js";
 
 
+import {
+    registerForEvent,
+    cancelEventRegistration,
+    getMyEventRegistration,
+    getEventRegistrations,
+    markEventAttendance,
+} from "../../services/Event/eventRegistration.service.js";
+
+
 
 /* -------------------------------------------------------
    ERROR HANDLER
@@ -27,20 +36,25 @@ const handleControllerError = (res, error) => {
 
     let statusCode = 400;
 
-    if (error.message === "Authentication is required.") {
+    if (
+        error.message === "Authentication is required." ||
+        error.message === "Authenticated user is required."
+    ) {
         statusCode = 401;
     } else if (
         error.message.includes("not authorised") ||
-        error.message.includes("not authorized")
+        error.message.includes("not authorized") ||
+        error.message.includes("Only active, verified members") ||
+        error.message.includes("Year Set Leaders can only") ||
+        error.message.includes("not listed as a leader") ||
+        error.message.includes("assigned Class Set") ||
+        error.message.includes("cannot manage registrations")
     ) {
         statusCode = 403;
-    } else if (error.message === "Event not found.") {
-        statusCode = 404;
     } else if (
-        error.message.includes("Only active, verified members")
+        error.message.includes("not found") ||
+        error.message.includes("not found or you do not have access")
     ) {
-        statusCode = 403;
-    } else if (error.message === "Event not found.") {
         statusCode = 404;
     }
 
@@ -49,7 +63,6 @@ const handleControllerError = (res, error) => {
         message: error.message || "Something went wrong.",
     });
 };
-
 
 
 
@@ -268,6 +281,127 @@ export const getMemberEventBySlugController = async (req, res) => {
         return res.status(200).json({
             success: true,
             event,
+        });
+    } catch (error) {
+        return handleControllerError(res, error);
+    }
+};
+
+
+
+
+
+
+
+/* -------------------------------------------------------
+   EVENT REGISTRATION
+------------------------------------------------------- */
+
+// Register for an event
+export const registerForEventController = async (req, res) => {
+    try {
+        const registration = await registerForEvent(
+            req.user,
+            req.params.eventId,
+            req
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "You have successfully registered for this event.",
+            registration,
+        });
+    } catch (error) {
+        return handleControllerError(res, error);
+    }
+};
+
+
+// Cancel own registration
+export const cancelEventRegistrationController = async (
+    req,
+    res
+) => {
+    try {
+        const registration = await cancelEventRegistration(
+            req.user,
+            req.params.eventId,
+            req
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Your event registration has been cancelled.",
+            registration,
+        });
+    } catch (error) {
+        return handleControllerError(res, error);
+    }
+};
+
+
+// Get own registration for an event
+export const getMyEventRegistrationController = async (
+    req,
+    res
+) => {
+    try {
+        const registration = await getMyEventRegistration(
+            req.user,
+            req.params.eventId
+        );
+
+        return res.status(200).json({
+            success: true,
+            registration,
+        });
+    } catch (error) {
+        return handleControllerError(res, error);
+    }
+};
+
+
+// Get all registrations for an event
+export const getEventRegistrationsController = async (
+    req,
+    res
+) => {
+    try {
+        const result = await getEventRegistrations(
+            req.user,
+            req.params.eventId,
+            req.query
+        );
+
+        return res.status(200).json({
+            success: true,
+            ...result,
+        });
+    } catch (error) {
+        return handleControllerError(res, error);
+    }
+};
+
+
+// Mark attendee attendance
+export const markEventAttendanceController = async (
+    req,
+    res
+) => {
+    try {
+        const registration = await markEventAttendance(
+            req.user,
+            req.params.eventId,
+            req.params.registrationId,
+            req.body.attendanceStatus,
+            req.body.attendanceNote || "",
+            req
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Attendance updated successfully.",
+            registration,
         });
     } catch (error) {
         return handleControllerError(res, error);

@@ -5,6 +5,18 @@ import memberAuth from "../../middleware/memberAuth.js";
 import authorizeRoles from "../../middleware/authorizeRoles.js";
 
 import {
+  registerForEventController,
+  cancelEventRegistrationController,
+  getMyEventRegistrationController,
+  getEventRegistrationsController,
+  markEventAttendanceController,
+} from "../../controllers/Event/eventController.js";
+
+
+
+
+
+import {
   createEventController,
   updateEventController,
   approveEventController,
@@ -149,6 +161,54 @@ router.patch(
   cancelEventController
 );
 
+
+
+
+/* -------------------------------------------------------
+   EVENT REGISTRATION
+------------------------------------------------------- */
+
+// Register for an event
+router.post(
+  "/:eventId/register",
+  memberAuth,
+  registerForEventController
+);
+
+// Cancel own registration
+router.patch(
+  "/:eventId/register/cancel",
+  memberAuth,
+  cancelEventRegistrationController
+);
+
+// Get own registration
+router.get(
+  "/:eventId/my-registration",
+  memberAuth,
+  getMyEventRegistrationController
+);
+
+/* -------------------------------------------------------
+   EVENT ATTENDANCE MANAGEMENT
+   PRO, Executive and assigned Year Set Leaders
+------------------------------------------------------- */
+
+// Get event registrations
+router.get(
+  "/:eventId/registrations",
+  memberAuth,
+  authorizeRoles("pro", "executive", "yearSetLeader"),
+  getEventRegistrationsController
+);
+
+// Mark attendance
+router.patch(
+  "/:eventId/registrations/:registrationId/attendance",
+  memberAuth,
+  authorizeRoles("pro", "executive", "yearSetLeader"),
+  markEventAttendanceController
+);
 
 
 
